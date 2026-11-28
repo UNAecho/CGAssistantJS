@@ -11,7 +11,7 @@ var configTable = global.configTable;
 
 // 提取本地宠物数据
 const petInfoObj = require('./../../常用数据/petInfo.js');
-var petGrade = new require('./../../常用数据/petGrade.js');
+const petGrade = require('./../../常用数据/petGrade.js');
 // 提取本地职业数据
 const getprofessionalInfos = require('../../常用数据/ProfessionalInfo.js');
 var professionalInfo = getprofessionalInfos(cga.GetPlayerInfo().job)
@@ -21,13 +21,10 @@ var interrupt = require('./../公共模块/interrupt');
 var moveThinkInterrupt = new interrupt();
 var playerThinkInterrupt = new interrupt();
 var playerThinkRunning = false;
-var calculateInterrupt = new interrupt();
-var calculateRunning = false;
+let sawCaptureBattle = false;
 
-// 是否去银行存储宠物flag，如无需要，不要修改
-var saveFlag = false
-// 宠物档位记录
-var gradeDict = {}
+// 每个栏位只缓存当前面板，启动前带在身上的宠物入手等级未知。
+let targetSlots = new Map();
 // 能力String，打印log使用
 var translateArray = ['体力','力量','防御','敏捷','魔法']
 // 法兰地区，需要传送石
@@ -143,11 +140,8 @@ var savePets = (cb)=>{
 			cga.turnDir(0);
 			cga.AsyncWaitNPCDialog(() => {
 				cga.savePetToBankAll((pet)=>{
-					var petId = petGrade.generatePetId(pet)
-					if(gradeDict[petId] && gradeDict[petId].dropFlag === false){
-						return true
-					}
-					return false
+					const slot = targetSlots.get(pet.index);
+					return Boolean(slot && slot.id === petGrade.generatePetId(pet) && slot.result && slot.result.dropFlag !== true);
 				}, 
 				false, 
 				(r) => {
@@ -236,14 +230,66 @@ var moveThink = (arg)=>{
 	return true;
 }
 
+function rememberTargetSlots(pets, afterBattle) {
+	const next = new Map();
+	for (const pet of pets) {
+		if (pet.realname !== thisobj.targetPet.realname) continue;
+		const id = petGrade.generatePetId(pet);
+		const previous = targetSlots.get(pet.index);
+		if (previous && previous.id === id) {
+			next.set(pet.index, previous);
+			continue;
+		}
+		const remaining = pet.detail.points_remain;
+		let captureLevel;
+		if (!previous && afterBattle && remaining === 0) {
+			captureLevel = pet.level;
+		} else if (previous && (pet.level > previous.level || (pet.level === previous.level && remaining < previous.remaining))) {
+			captureLevel = previous.captureLevel;
+		}
+		next.set(pet.index, { id, level: pet.level, remaining, captureLevel, result: null });
+	}
+	targetSlots = next;
+}
+
+function gradeCaughtPet(pet, captureLevel) {
+	let result;
+	try {
+		result = petGrade.calculate(pet, { captureLevel });
+	} catch (error) {
+		console.log(pet.realname + '保留待手动算档。' + error.message);
+		return { dropFlag: null };
+	}
+	result.dropFlag = result['最差掉档'].grade > thisobj.petGrade;
+	if (!result.dropFlag && thisobj.minimumSingleGrade) {
+		result.dropFlag = thisobj.minimumSingleGrade.some((limit, i) => {
+			const probability = result['掉档概率矩阵'][i].slice(0, limit + 1).reduce((sum, n) => sum + n, 0);
+			if (probability > 0.5) return false;
+			console.log(translateArray[i] + '掉档不超过 ' + limit + ' 的候选占 ' + Math.round(probability * 100) + '%');
+			return true;
+		});
+	}
+	console.log(pet.realname + '最差掉 ' + result['最差掉档'].grade + ' 档，' + (result.dropFlag ? '丢弃' : '保留'));
+	if (result.dropFlag) {
+		log.writeLine((new Date()).toLocaleString() + '宠物:[' + pet.realname + '],可能为:' +
+			result['最可能情况'].grade + '档:' + JSON.stringify(result));
+	}
+	return result;
+}
+
 var playerThink = ()=>{
 
-	if(!cga.isInNormalState())
+	if (!cga.isInNormalState()) {
+		if (cga.isInBattle()) sawCaptureBattle = true;
 		return true;
+	}
 	
 	var playerinfo = cga.GetPlayerInfo();
 	var items = cga.GetItemsInfo();
 	var pets = cga.GetPetsInfo();
+	const cradle = thisobj.targetPet.cradle;
+	rememberTargetSlots(pets, sawCaptureBattle && cradle && cga.GetMapIndex().index3 === cradle.index);
+	sawCaptureBattle = false;
 	var ctx = {
 		playerinfo : playerinfo,
 		petinfo : playerinfo.petid >= 0 ? cga.GetPetInfo(playerinfo.petid) : null,
@@ -329,92 +375,34 @@ var playerThink = ()=>{
 		}
 	}
 
-	// UNA添加逻辑:宠物算档，由于仅有抓宠需要算档，估直接将算档逻辑耦合在本脚本playerthing中，而非写成子插件。
-	for(var i in pets){
-		if(pets[i].realname == thisobj.targetPet.realname && pets[i].level <= thisobj.targetLv){
-			var petId = petGrade.generatePetId(pets[i])
-			// 如果有记录就直接看记录，没有就需要算
-			if(gradeDict[petId]){
-				if(cga.isInNormalState() && gradeDict[petId].dropFlag === true){
-					cga.DropPet(pets[i].index)
-				}// 给符合条件的宠物命名
-				else if(cga.isInNormalState() && gradeDict[petId].dropFlag === false && (pets[i].name == pets[i].realname || pets[i].name == '')){
-					var rename = gradeDict[petId]['最可能情况'].grade + 'D' + pets[i].realname
-					cga.ChangePetName(pets[i].index,rename)
-				}// 如果目标宠物已满，则进行处理。
-				else if(i == (pets.length - 1) && !calculateRunning && cga.GetPetsInfo().length == 5){
-					// 如果计算器没有在运行，并且最后一个宠物也满足保留条件，则触发储存宠物flag去存储宠物。
-					cga.SayWords('【UNA脚本提示】符合档位的宠物已满，需要回补!', 0, 3, 1);
-					saveFlag = true
-
-					if(interruptFromMoveThink)
-					{
-						savePets(loop);
-						return false;
-					}
-					else
-					{
-						moveThinkInterrupt.requestInterrupt(()=>{
-							if(cga.isInNormalState()){
-								savePets(loop);
-								return true;
-							}
-							return false;
-						});
-						return false;
-					}
-				}
-			}else{
-				calculateInterrupt.requestInterrupt(()=>{
-					if(!calculateRunning){
-						petGrade.calculate(pets[i])
-						calculateRunning = true
-					}
-					if(petGrade.petGrade){
-						if(petGrade.petGrade['最差掉档'].grade > thisobj.petGrade){
-							console.log(pets[i],'计算结果:最差掉档为' + petGrade.petGrade['最差掉档'].grade +'档，目标档位:' + thisobj.petGrade + '档，丢弃')
-							petGrade.petGrade.dropFlag = true
-							var logString = (new Date()).toLocaleString() + '宠物:['+pets[i].realname+'],可能为:'+petGrade.petGrade['最可能情况'].grade+'档:'+ JSON.stringify(petGrade.petGrade)
-							log.writeLine(logString)
-						}else{// 如果最差掉档依然可以接受，那么判定每项能力的掉档是否满足，如果不符，继续丢弃。
-							if(thisobj.minimumSingleGrade){
-								var gradeMatrix = petGrade.petGrade['掉档概率矩阵']
-								for(var j = 0;j < 5; j++){
-									var total = 0.0
-									for (var k = 0; k <= thisobj.minimumSingleGrade[j];k++){
-										total = total + gradeMatrix[j][k]
-									}
-									// 如果从0档-目标档位加和概率小于等于50%，则视为不满足条件。
-									// 例：掉档矩阵为：0档20%，1档40%，2档40%，
-									// 目标是1档的话，就是0档的20%+1档的40%，也就是至少有60%概率是优于等于1档的，满足目标条件。
-									// 如果目标为0档，那么0档的20%是不满足50%的，此时需要抛弃。
-									if(total <= 0.5){
-										console.log('['+translateArray[j] +']['+ thisobj.minimumSingleGrade[j] + ']档概率:'+String(total*100)+'%,小于50%，丢弃')
-										petGrade.petGrade.dropFlag = true
-										var logString = '宠物:['+pets[i].realname+'],可能为:'+petGrade.petGrade['最可能情况'].grade+'档:'+ JSON.stringify(petGrade.petGrade)
-										log.writeLine(logString)
-										break
-									}else{
-										petGrade.petGrade.dropFlag = false
-									}
-								}
-								console.log('宠物:['+pets[i].realname+'],可能为:'+petGrade.petGrade['最可能情况'].grade+'档，满足条件')
-							}else{
-								petGrade.petGrade.dropFlag = false
-							}
-						}
-						gradeDict[petId] = petGrade.petGrade
-
-						calculateRunning = false
-						return true;
-					}
-					return false;
-				});
-				// 由于是异步处理，需要加break中止循环，防止下一个playerthink又发出了同一个宠物的计算请求
-				break
-			}
+	let hasPetToBank = false;
+	for (const pet of pets) {
+		const slot = targetSlots.get(pet.index);
+		if (!slot || pet.level > thisobj.targetLv) continue;
+		if (!slot.result) slot.result = gradeCaughtPet(pet, slot.captureLevel);
+		if (!cga.isInNormalState()) return true;
+		if (slot.result.dropFlag === true) {
+			cga.DropPet(pet.index);
+			return true;
 		}
-    }
+		hasPetToBank = true;
+		if (slot.result.dropFlag === false && (pet.name === pet.realname || pet.name === '')) {
+			cga.ChangePetName(pet.index, slot.result['最可能情况'].grade + 'D' + pet.realname);
+		}
+	}
+	if (hasPetToBank && pets.length === 5) {
+		cga.SayWords('【UNA脚本提示】宠物栏已满，去银行存宠。', 0, 3, 1);
+		if (interruptFromMoveThink) {
+			savePets(loop);
+		} else {
+			moveThinkInterrupt.requestInterrupt(() => {
+				if (!cga.isInNormalState()) return false;
+				savePets(loop);
+				return true;
+			});
+		}
+		return false;
+	}
 
 	return true;
 }
@@ -753,6 +741,7 @@ var thisobj = {
 		},], cb);
 	},
 	execute : ()=>{
+		rememberTargetSlots(cga.GetPetsInfo(), false);
 		playerThinkTimer();
 		cga.registerMoveThink(moveThink);
 		callSubPlugins('init');
