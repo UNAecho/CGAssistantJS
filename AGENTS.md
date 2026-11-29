@@ -16,7 +16,7 @@
 
 - path: `cgaapi/AGENTS.md`
   desc: 通用 API 功能索引，按公开方法名查找从 cgaapi.js 拆出的实现
-  doc:
+  doc: [CGA API 模块化设计](文档/cgaapi模块化设计.md)
 
 - path: `通用挂机脚本/AGENTS.md`
   desc: 挂机脚本子索引，按启动入口、主插件、子插件和公共模块查找
