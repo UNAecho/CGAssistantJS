@@ -3,6 +3,9 @@ var moment = require('moment');
 var PF = require('pathfinding');
 var request = require('request');
 var fs = require('fs');
+var fileNameApi = require('./cgaapi/fileName');
+
+Object.assign(cga, fileNameApi);
 
 global.is_array_contain = function (arr, val) {
 	for (var i = 0; i < arr.length; i++) {
@@ -494,16 +497,6 @@ module.exports = function (callback) {
 	//判断是否在正常状态（非切图非战斗状态）
 	cga.isInNormalState = function () {
 		return (cga.GetWorldStatus() == 9 && cga.GetGameStatus() == 3) ? true : false;
-	}
-
-	//将字符串转义为windows下合法的文件名
-	cga.FileNameEscape = (str) => {
-		return str.replace(/[\\/:\*\?"<>|]/g, (c) => { return { "\\": '%5C', '/': '%2F', ':': '%3A', '*': '%2A', '?': '%3F', '"': '%22', '<': '%3C', '>': '%3E', '|': '%7C' }[c]; });
-	}
-
-	//FileNameEscape的反向操作，反转义
-	cga.FileNameUnescape = (str) => {
-		return str.replace(/%(5C|2F|3A|2A|3F|22|3C|3E|7C)/g, (c) => { return { '%5C': '\\', '%2F': '/', '%3A': ':', '%2A': '*', '%3F': '?', '%22': '"', '%3C': '<', '%3E': '>', '%7C': '|' }[c]; });
 	}
 
 	//获取制造某种物品所需要的材料信息，返回材料信息object或null
@@ -17821,7 +17814,6 @@ module.exports = function (callback) {
 	cga.cachedDoorInfos = null
 	cga.loadDoorInfo = () => {
 		if (!cga.cachedDoorInfos) {
-			let fs = require('fs');
 			cga.cachedDoorInfos = JSON.parse(fs.readFileSync('./常用数据/doorInfo.json'))
 		}
 		return cga.cachedDoorInfos

@@ -14,6 +14,10 @@
   desc: 游戏连接、原生接口的 JS 封装及助手 GUI 调用
   doc: 
 
+- path: `cgaapi/AGENTS.md`
+  desc: 通用 API 功能索引，按公开方法名查找从 cgaapi.js 拆出的实现
+  doc:
+
 - path: `通用挂机脚本/AGENTS.md`
   desc: 挂机脚本子索引，按启动入口、主插件、子插件和公共模块查找
   doc: 
