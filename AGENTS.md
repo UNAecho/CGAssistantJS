@@ -18,6 +18,10 @@
   desc: 通用 API 功能索引，按公开方法名查找从 cgaapi.js 拆出的实现
   doc: `cgaapi/AGENTS.md`
 
+- path: `doc/`
+  desc: 项目文档总索引，按业务用途和技术用途分组
+  doc: `doc/AGENTS.md`
+
 - path: `通用挂机脚本.js`
   desc: 助手加载的入口，读取当前角色配置、装配插件并启动主插件
   doc:
@@ -36,7 +40,7 @@
 
 - path: `常用数据/petGradeCore.js`
   desc: 宠物算档、野生入手与升级成长的计算核心
-  doc: [宠物算档器设计与资料来源](文档/宠物算档器设计与资料来源.md)
+  doc: [宠物算档器设计与资料来源](doc/technical/宠物算档器设计与资料来源.md)
 
 - path: `leo/`
   desc: 其他作者开发的通用api，禁止使用
