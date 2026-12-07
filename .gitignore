@@ -10,3 +10,25 @@ minidump.mdmp
 .vscode/
 .compare/
 unalog/
+
+# 从 CGAssistant 发布包解压到本地的程序和运行库
+/CGAssistant.exe
+/CGAssistant_bak.exe
+/CGAHook.dll
+/qhttp.dll
+/Release/node_cga.node
+/node.exe
+/vc_redist.x86.exe
+
+# windeployqt 部署的 Qt 库、插件和翻译
+/Qt5*.dll
+/D3Dcompiler_47.dll
+/libEGL.dll
+/libGLESv2.dll
+/opengl32sw.dll
+/bearer/*.dll
+/iconengines/*.dll
+/imageformats/*.dll
+/platforms/*.dll
+/styles/*.dll
+/translations/qt_*.qm
