@@ -13,12 +13,16 @@ unalog/
 
 # 从 CGAssistant 发布包解压到本地的程序和运行库
 /CGAssistant.exe
-/CGAssistant_bak.exe
 /CGAHook.dll
 /qhttp.dll
 /Release/node_cga.node
 /node.exe
 /vc_redist.x86.exe
+
+# VC++ v14 由 x86 安装包提供，UCRT 由 Windows 10/11 提供
+/msvcp140*.dll
+/vcruntime140*.dll
+/ucrtbase.dll
 
 # windeployqt 部署的 Qt 库、插件和翻译
 /Qt5*.dll
