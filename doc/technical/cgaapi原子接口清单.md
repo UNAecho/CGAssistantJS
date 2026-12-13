@@ -1,6 +1,6 @@
 # CGA 原子接口与 JS 封装清单
 
-[统一入口](../../cgaapi.js#L1) 通过 `require('bindings')('node_cga')` 取得原生扩展对象 `cga`，在同一对象上添加 JS 方法并[返回给脚本](../../cgaapi.js#L18003)。重构时可按方法名查下表，区分原生能力和 JS 增加的业务规则。
+[统一入口](../../cgaapi.js#L1) 通过 `require('bindings')('node_cga')` 取得原生扩展对象 `cga`，在同一对象上添加 JS 方法并[返回给脚本](../../cgaapi.js#L17977)。重构时可按方法名查下表，区分原生能力和 JS 增加的业务规则。
 
 ## 统计范围与判断依据
 
@@ -14,8 +14,8 @@
 | **合计** | **113** | **61** | **52** |
 
 - **原子操作**按客户端请求次数划分。正常执行一次原生方法，CGANode 调用一次 `g_CGAInterface` 的对应方法，CGALib 发起一次 RPC。这里的“原子”只描述调用粒度，不承诺事务性或游戏状态立即更新。
-- **已引用**包括直接调用和传递函数引用。入口直接调用了 60 种原生方法，另有 [`setTimeout(cga.LogBack, 500)`](../../cgaapi.js#L484) 传入的 `LogBack`。统计只覆盖 `cgaapi.js`，其他脚本仍可通过 `cga` 使用表中的全部导出。
-- **接口来源**按导出名区分，大小写有意义。例如 `cga.GetMapXY` 是原生接口，`cga.getMapXY` 是 JS 封装。[助手 GUI 的 `cga.gui.GetSettings`](../../cgaapi.js#L16766) 通过本地 HTTP 请求获取配置，单独属于桌面助手接口。
+- **已引用**包括直接调用和传递函数引用。入口直接调用了 60 种原生方法，另有 [`setTimeout(cga.LogBack, 500)`](../../cgaapi.js#L485) 传入的 `LogBack`。统计只覆盖 `cgaapi.js`，其他脚本仍可通过 `cga` 使用表中的全部导出。
+- **接口来源**按导出名区分，大小写有意义。例如 `cga.GetMapXY` 是原生接口，`cga.getMapXY` 是 JS 封装。[助手 GUI 的 `cga.gui.GetSettings`](../../cgaapi.js#L16740) 通过本地 HTTP 请求获取配置，单独属于桌面助手接口。
 
 ## 原子操作
 
@@ -69,17 +69,17 @@
 
 | JS 方法 | 依赖的原生接口 | JS 负责的逻辑 |
 | --- | --- | --- |
-| [`travel.camp.getRegion`](../../cgaapi.js#L1624) | 无 | 按传入的地图名和坐标判断区域，无法匹配时返回 `null` |
-| [`isInBattle`](../../cgaapi.js#L493) | `GetWorldStatus` | 判断世界状态是否为 10 |
-| [`getInventoryItems`](../../cgaapi.js#L701) | `GetItemsInfo` | 筛选位置 8 至 99 的物品，返回数组 |
-| [`getEquipItems`](../../cgaapi.js#L708) | `GetItemsInfo` | 筛选位置 0 至 7 的装备，返回数组 |
-| [`getEquipCrystal`](../../cgaapi.js#L715) | `GetItemsInfo` | 查找位置 7 的水晶，未找到时返回 `undefined` |
-| [`getItemCount`](../../cgaapi.js#L7107) | `GetItemsInfo` | 按名称、ID 或函数筛选，第二个参数为 `true` 时计入装备，匹配物品的数量不大于 0 时按 1 件计 |
-| [`getMapXY`](../../cgaapi.js#L6685) | `GetMapXYFloat` | 将两个坐标分别除以 64，再用 `parseInt` 取整 |
-| [`isInNormalState`](../../cgaapi.js#L498) | `GetWorldStatus`、`GetGameStatus` | 世界状态为 9 时再判断游戏状态是否为 3 |
-| [`getMapInfo`](../../cgaapi.js#L342) | `GetMapXY`、`GetMapIndex`、`GetMapName` | 在坐标对象上补充 `indexes`、`index3` 和 `name` |
-| [`getTeamPlayers`](../../cgaapi.js#L9810) | `GetTeamPlayerInfo`、`GetMapUnits`、`GetPlayerInfo` | 合并队员信息并标记当前角色 |
-| [`sayLongWords`](../../cgaapi.js#L13112) | `SayWords` | 每 100 个字符串代码单元分段发送，单次调用可能发出多次请求 |
+| [`travel.camp.getRegion`](../../cgaapi/travel/camp.js) | 无 | 按传入的地图名和坐标判断区域，无法匹配时返回 `null` |
+| [`isInBattle`](../../cgaapi.js#L494) | `GetWorldStatus` | 判断世界状态是否为 10 |
+| [`getInventoryItems`](../../cgaapi.js#L702) | `GetItemsInfo` | 筛选位置 8 至 99 的物品，返回数组 |
+| [`getEquipItems`](../../cgaapi.js#L709) | `GetItemsInfo` | 筛选位置 0 至 7 的装备，返回数组 |
+| [`getEquipCrystal`](../../cgaapi.js#L716) | `GetItemsInfo` | 查找位置 7 的水晶，未找到时返回 `undefined` |
+| [`getItemCount`](../../cgaapi.js#L7081) | `GetItemsInfo` | 按名称、ID 或函数筛选，第二个参数为 `true` 时计入装备，匹配物品的数量不大于 0 时按 1 件计 |
+| [`getMapXY`](../../cgaapi.js#L6659) | `GetMapXYFloat` | 将两个坐标分别除以 64，再用 `parseInt` 取整 |
+| [`isInNormalState`](../../cgaapi.js#L499) | `GetWorldStatus`、`GetGameStatus` | 世界状态为 9 时再判断游戏状态是否为 3 |
+| [`getMapInfo`](../../cgaapi.js#L343) | `GetMapXY`、`GetMapIndex`、`GetMapName` | 在坐标对象上补充 `indexes`、`index3` 和 `name` |
+| [`getTeamPlayers`](../../cgaapi.js#L9784) | `GetTeamPlayerInfo`、`GetMapUnits`、`GetPlayerInfo` | 合并队员信息并标记当前角色 |
+| [`sayLongWords`](../../cgaapi.js#L13086) | `SayWords` | 每 100 个字符串代码单元分段发送，单次调用可能发出多次请求 |
 
 按[模块化设计](cgaapi模块化设计.md)每次只重构一个业务模块，优先拆分只依赖输入参数的规则。处理背包查询时，可以保留 `GetItemsInfo` 作为现有数据来源，只迁移物品筛选和计数规则。迁移前还要查看循环、回调和共享状态，单看依赖的接口种数无法判断执行次数。
 
