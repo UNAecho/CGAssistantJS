@@ -69,7 +69,6 @@
 
 | JS 方法 | 依赖的原生接口 | JS 负责的逻辑 |
 | --- | --- | --- |
-| [`travel.camp.getRegion`](../../cgaapi/travel/camp.js) | 无 | 按传入的地图名和坐标判断区域，无法匹配时返回 `null` |
 | [`isInBattle`](../../cgaapi.js#L494) | `GetWorldStatus` | 判断世界状态是否为 10 |
 | [`getInventoryItems`](../../cgaapi.js#L702) | `GetItemsInfo` | 筛选位置 8 至 99 的物品，返回数组 |
 | [`getEquipItems`](../../cgaapi.js#L709) | `GetItemsInfo` | 筛选位置 0 至 7 的装备，返回数组 |
