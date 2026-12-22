@@ -4,6 +4,20 @@
 
 - 遵循复用性、可扩展性。禁止为了一个简单需求重复造轮子
 
+### API 模块导入与命名
+
+- 项目中直接使用独立 API 模块时，必须在文件顶部用 `const` 和 `require` 导入整个模块，禁止解构导入。
+- 模块变量名必须与文件名去掉 `.js` 后完全一致，保留原有大小写。禁止为模块或 API 方法设置别名，包括导入后再赋值给其他变量。
+- 统一使用 `模块名.方法名(...)` 调用，方法名与导出名一致。
+
+在项目根目录的脚本中调用装备耐久解析方法时，统一写作
+
+```js
+const equipment = require('./cgaapi/item/equipment');
+
+const endurance = equipment.getEquipEndurance(item);
+```
+
 ## 目录索引
 
 - path: `CGAssistant.exe`
