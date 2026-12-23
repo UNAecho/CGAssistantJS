@@ -5,3 +5,7 @@
 - path: `fileName.js`
   desc: `cga.FileNameEscape` 转义文件名中的 Windows 保留字符，`cga.FileNameUnescape` 还原对应的百分号编码
   doc:
+
+- path: `store/exchange.js`
+  desc: `cga.parseExchangeStoreMsg` 从兑换商店的 NPC 对话中解析所需材料、商品列表和兑换数量，`cga.exchangeItemFromStore` 按指定组数或全部可用材料兑换目标商品
+  doc:

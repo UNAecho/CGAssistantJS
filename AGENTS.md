@@ -7,15 +7,15 @@
 ### API 模块导入与命名
 
 - 项目中直接使用独立 API 模块时，必须在文件顶部用 `const` 和 `require` 导入整个模块，禁止解构导入。
-- 模块变量名必须与文件名去掉 `.js` 后完全一致，保留原有大小写。禁止为模块或 API 方法设置别名，包括导入后再赋值给其他变量。
-- 统一使用 `模块名.方法名(...)` 调用，方法名与导出名一致。
+- 模块变量名应清晰体现业务职责，无需与文件名一致。同一模块在整个项目中使用相同的变量名。
+- 统一使用 `模块变量名.方法名(...)` 调用，方法名与导出名一致，禁止为 API 方法设置别名。
 
-在项目根目录的脚本中调用装备耐久解析方法时，统一写作
+例如，在项目根目录的脚本中解析兑换商店的 NPC 对话时，可以这样调用
 
 ```js
-const equipment = require('./cgaapi/item/equipment');
+const exchangeStore = require('./cgaapi/store/exchange');
 
-const endurance = equipment.getEquipEndurance(item);
+const store = exchangeStore.parseExchangeStoreMsg(dlg);
 ```
 
 ## 目录索引
